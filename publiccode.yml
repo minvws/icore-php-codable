@@ -1,0 +1,50 @@
+publiccodeYmlVersion: "0.8"
+name: Codable
+url: https://github.com/minvws/icore-php-codable
+softwareType: library
+developmentStatus: stable
+
+platforms:
+  - web
+
+categories:
+  - it-development
+
+organisation:
+  uri: https://github.com/minvws
+  name: Ministerie van Volksgezondheid, Welzijn en Sport
+
+description:
+  en:
+    localisedName: Codable
+    shortDescription: >-
+      PHP library to convert types into and out of an external representation,
+      such as JSON.
+    longDescription: |
+      Codable allows you to convert PHP types into and out of an external
+      representation, for example JSON. It is inspired by Swift's Encoding,
+      Decoding and Serialization library, but includes some unique features like
+      delegates. Encoding and decoding of objects can be customised with PHP
+      attributes, in the class itself or in a separate delegate class, and the
+      library is agnostic of the serialization format.
+    documentation: https://github.com/minvws/icore-php-codable#readme
+    features:
+      - Decoding of JSON (or other formats) to PHP objects and types
+      - Encoding of PHP objects and types to JSON (or other formats)
+      - Customise encoding and decoding using PHP attributes
+      - Customise encoding and decoding in the class or in a delegate class
+      - Serialization format agnostic
+
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: Ministerie van Volksgezondheid, Welzijn en Sport
+
+maintenance:
+  type: internal
+  contacts:
+    - name: Ministerie van Volksgezondheid, Welzijn en Sport
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - en

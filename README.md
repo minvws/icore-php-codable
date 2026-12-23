@@ -5,7 +5,7 @@ Codable allows you to convert types into and out of an external representation (
 It is inspired by Swift's [Encoding/Decoding/Serialization](https://developer.apple.com/documentation/swift/encoding-decoding-and-serialization)
 library, but includes some unique features like delegates.
 
-## Features
+Features:
 
 - Decoding of JSON (or other serialization formats) to PHP objects and types.
 - Encoding of PHP objects and types to JSON (or other serialization formats).
@@ -14,14 +14,16 @@ library, but includes some unique features like delegates.
 - Customize encoding/decoding of objects in a delegate class.
 - Serialization format agnostic.
 
-## Prerequisites
+## Installation
+
+### Requirements
 
 - PHP >= 8.2
 - Composer
 
-## Installation
+### Install
 
-You can install the package via composer:
+You can install the package via Composer:
 
 ```shell
 composer require minvws/codable
@@ -117,23 +119,23 @@ Now let's create classes for storing a person and their fruit and vegetable pref
 readonly class Preferences implements Decodable
 {
     use DecodableSupport;
-    
+
     public function __construct(
         public Fruit $favoriteFruit,
-        #[CodableArray(elementType: Fruit::class) public array $dislikedFruits,
+        #[CodableArray(elementType: Fruit::class)] public array $dislikedFruits,
         public Vegetable $favoriteVegetable,
-        #[CodableArray(elementType: Vegetable::class) public array $dislikedVegetables
-    ) {  
+        #[CodableArray(elementType: Vegetable::class)] public array $dislikedVegetables
+    ) {
     }
 }
 
 readonly class Person implements Decodable
 {
     use DecodableSupport;
-    
+
     public function __construct(
         public string $firstName,
-        #[CodableName('surName')] public string $lastName,
+        #[CodableName('surname')] public string $lastName,
         #[CodableDateTime('Y-m-d')] public ?DateTimeInterface $birthDate,
         public Preferences $preferences
     ) {
@@ -188,12 +190,12 @@ final readonly class Person implements Decodable
         public Preferences $preferences
     ) {
     }
-    
+
     public static function decode(DecodingContainer $container, ?self $object = null): self
     {
         return new self(
             $container->{'firstName'}->decodeString(),
-            $container->{'lastName'}->decodeString(),
+            $container->{'surname'}->decodeString(),
             $container->{'birthDate'}->decodeDateTimeIfPresent('Y-m-d'),
             $container->{'preferences'}->decodeObject(Preferences::class)
         );
@@ -220,11 +222,11 @@ write a delegate class. Your delegate class can either implement the `DecodableD
 ```php
 readonly class PersonDecodableDelegate implements DecodableDelegate
 {
-    public function decode(string $class, DecodingContainer $container, ?self $object = null): self
+    public function decode(string $class, DecodingContainer $container, ?object $object = null): Person
     {
         return new Person(
             $container->{'firstName'}->decodeString(),
-            $container->{'lastName'}->decodeString(),
+            $container->{'surname'}->decodeString(),
             $container->{'birthDate'}->decodeDateTimeIfPresent('Y-m-d'),
             $container->{'preferences'}->decodeObject(Preferences::class)
         );
@@ -241,7 +243,8 @@ $container = $decoder->decode($json);
 $person = $container->decode(Person::class);
 ```
 
-This even works if your class has its own `Decodable` implementation and also works multiple levels deep in the decoding hierarchy.
+This even works if your class has its own `Decodable` implementation and also works multiple levels deep in the
+decoding hierarchy.
 
 To register a `StaticDecodableDelegate` you can simply register its class. You can even register a `callable` as a
 delegate in which case it will receive the `DecodingContainer` and optional existing instance as its arguments.
@@ -288,7 +291,7 @@ readonly class Person implements Decodable, Encodable
 {
     use DecodableSupport;
     use EncodableSupport;
-    
+
     // ...
 }
 ```
@@ -299,14 +302,14 @@ If you want to use your class for both encoding and decoding purposes you can al
 readonly class Person implements Codable
 {
     use CodableSupport;
-    
+
     // ...
 }
 ```
 
 You can use the same attributes as mentioned earlier, but as Codable also has access to your `private` and
 `protected` properties there is an additional attribute that might come in handy; `CodableIgnore`. This attribute lets
-you control wetter a property should be ignored when encoding, decoding or both.
+you control whether a property should be ignored when encoding, decoding or both.
 
 When you don't want any `private` or `protected` property to be encoded you can replace the `shouldEncodeProperty` as
 follows:
@@ -317,17 +320,17 @@ readonly class Person implements Codable
     use CodableSupport {
         shouldEncodeProperty as baseShouldEncodeProperty;
     }
-    
+
     protected function shouldEncodeProperty(ReflectionCodableProperty $property, EncodingContainer $container): bool
     {
         return $property->isPublic() && $this->baseShouldEncodeProperty($property, $container);
     }
-    
+
     // ...
 }
 ```
 
-Other useful attribute are `CodableCallbacks`, which lets you override the encoding (and/or decoding) behavior of a
+Other useful attributes are `CodableCallbacks`, which lets you override the encoding (and/or decoding) behavior of a
 certain property, and the `CodableModes` attribute, which lets you only encode (or decode) a property for certain usage
 scenario's (for example only encode to the database, but not for API output).
 
@@ -339,7 +342,7 @@ If you want full control over the encoding process you can also choose to implem
 final readonly class Person implements Encodable
 {
     // ...
-    
+
     public function encode(EncodingContainer $container): void
     {
         $container->{'firstName'} = $this->firstName;
@@ -356,11 +359,11 @@ respective class.
 If you assign values to the container Codable will automatically try to determine the best way to encode the value.
 But you can also choose to explicitly encode to a certain type using one of the `encode<type>` methods.
 
-### Implementing the `encode` method in a delegate class
+#### Implementing the `encode` method in a delegate class
 
 Sometimes your code needs to interface with a library you didn't write yourself and contains types you want to encode.
-To make this possible you can choose to write a delegate class. Your delegate class can either implement the 
-`EncodableDelegate` or `StaticEncodableDelegate` interface with either a non-static or static `encode` method. 
+To make this possible you can choose to write a delegate class. Your delegate class can either implement the
+`EncodableDelegate` or `StaticEncodableDelegate` interface with either a non-static or static `encode` method.
 Let's look at an example:
 
 ```php
@@ -389,21 +392,34 @@ This even works if your class has its own `Encodable` implementation and also wo
 encoding hierarchy.
 
 To register a `StaticEncodableDelegate` you can simply register its class. You can even register a `callable` as a
-delegate in which case it will receive the object and `EncodingContainer as its arguments.
+delegate in which case it will receive the object and `EncodingContainer` as its arguments.
 
 Delegates are a great way of isolating the responsibility of encoding (and decoding) logic. One possible downside
 however could be that the delegate won't have access to your object's internal (private/protected) state.
 
+## Development
+
+Install the development dependencies with `composer install`. The following Composer scripts are available:
+
+| Script | Description |
+| --- | --- |
+| `composer test` | Run the PHPUnit tests with code coverage (requires Xdebug) |
+| `composer phpcs` | Check code style using PHP_CodeSniffer |
+| `composer phpstan` | Run PHPStan static analysis (writes the result to `phpstan.json`) |
+
 ## Contributing
 
-If you encounter any issues or have suggestions for improvements, please feel free to open an issue or submit a pull
-request on the GitHub repository of this package.
+If you encounter any issues or have suggestions for improvements, please open an issue or submit a pull
+request on the [GitHub repository](https://github.com/minvws/icore-php-codable). For non-trivial changes, we recommend
+opening an issue first so we can discuss your planned changes. This increases the chance that your pull
+request will be accepted.
 
 ## License
 
-This repository follows the [REUSE Specfication v3.2](https://reuse.software/spec-3.2/). The code is available under the
-EUPL-1.2 license, but the fonts and images are not. Please see [LICENSES/](./LICENSES), [REUSE.toml](./REUSE.toml) and 
-the individual `*.license` files (if any) for copyright and license information.
+This repository is released under the EUPL-1.2 license. See [LICENSE](./LICENSE) for details.
+
+This repository follows the [REUSE Specification](https://reuse.software/spec-3.3/).
+See [REUSE.toml](./REUSE.toml) for details.
 
 ## Part of iCore
 
